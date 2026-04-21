@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TaskFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ── Reset & tokens ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:       #090c10;
+  --surface:  #0f1318;
+  --card:     #141920;
+  --border:   #1e2530;
+  --border2:  #252e3d;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --accent:   #38bdf8;
+  --accent2:  #818cf8;
+  --success:  #34d399;
+  --warn:     #fbbf24;
+  --danger:   #f87171;
+  --radius:   10px;
+  --mono:     'DM Mono', monospace;
+  --sans:     'DM Sans', sans-serif;
+  --display:  'Syne', sans-serif;
+}
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6; }
+
+/* ── Typography ── */
+h1,h2,h3 { font-family: var(--display); letter-spacing: -0.02em; }
+code, .mono { font-family: var(--mono); }
+
+/* ── Layout ── */
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+.nav { display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; height: 60px; border-bottom: 1px solid var(--border); background: rgba(9,12,16,.92); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
+.nav-logo { font-family: var(--display); font-size: 1.25rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.03em; }
+.nav-right { display: flex; align-items: center; gap: 1rem; }
+.badge { font-family: var(--mono); font-size: .65rem; padding: .2rem .55rem; border-radius: 4px; text-transform: uppercase; letter-spacing: .06em; border: 1px solid; }
+.badge-admin { color: var(--accent2); border-color: var(--accent2); background: rgba(129,140,248,.08); }
+.badge-user  { color: var(--accent);  border-color: var(--accent);  background: rgba(56,189,248,.08); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 700; font-size: .8rem; color: #000; cursor: pointer; flex-shrink: 0; }
+
+.main { flex: 1; padding: 2rem; max-width: 1100px; margin: 0 auto; width: 100%; }
+
+/* ── Auth pages ── */
+.auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; position: relative; overflow: hidden; }
+.auth-wrap::before { content: ''; position: fixed; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(56,189,248,.07) 0%, transparent 70%); top: -200px; left: -200px; pointer-events: none; }
+.auth-wrap::after  { content: ''; position: fixed; width: 500px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(129,140,248,.06) 0%, transparent 70%); bottom: -200px; right: -100px; pointer-events: none; }
+.auth-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 2.5rem; width: 100%; max-width: 440px; position: relative; z-index: 1; }
+.auth-logo { font-family: var(--display); font-size: 1.6rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: .25rem; }
+.auth-sub { color: var(--muted); font-size: .875rem; margin-bottom: 2rem; }
+.auth-title { font-size: 1.5rem; font-weight: 700; margin-bottom: .25rem; }
+
+/* ── Form elements ── */
+.form-group { margin-bottom: 1.1rem; }
+label { display: block; font-size: .8rem; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .45rem; }
+input, select, textarea {
+  width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--text); font-family: var(--sans); font-size: .9rem; padding: .7rem .9rem;
+  transition: border-color .2s, box-shadow .2s; outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,.1); }
+textarea { resize: vertical; min-height: 80px; }
+select option { background: var(--surface); }
+
+/* ── Buttons ── */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .65rem 1.25rem; border-radius: var(--radius); border: none; cursor: pointer; font-family: var(--sans); font-size: .875rem; font-weight: 500; transition: all .18s; white-space: nowrap; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: #000; font-weight: 600; }
+.btn-primary:hover:not(:disabled) { background: #7dd3fc; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(56,189,248,.25); }
+.btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border2); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.btn-danger { background: transparent; color: var(--danger); border: 1px solid rgba(248,113,113,.25); }
+.btn-danger:hover:not(:disabled) { background: rgba(248,113,113,.08); border-color: var(--danger); }
+.btn-ghost { background: transparent; color: var(--muted); border: none; padding: .5rem; }
+.btn-ghost:hover { color: var(--text); }
+.btn-full { width: 100%; }
+.btn-sm { padding: .4rem .8rem; font-size: .8rem; border-radius: 7px; }
+
+/* ── Cards ── */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; }
+.card-sm { padding: 1rem 1.25rem; }
+
+/* ── Grid ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+@media(max-width: 700px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+/* ── Stat cards ── */
+.stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem 1.5rem; }
+.stat-label { font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: .35rem; }
+.stat-value { font-family: var(--display); font-size: 2rem; font-weight: 800; line-height: 1; }
+
+/* ── Task cards ── */
+.tasks-grid { display: flex; flex-direction: column; gap: .65rem; margin-top: 1rem; }
+.task-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 1rem 1.25rem; display: flex; align-items: flex-start; gap: 1rem;
+  transition: border-color .2s, transform .15s;
+}
+.task-card:hover { border-color: var(--border2); transform: translateX(2px); }
+.task-body { flex: 1; min-width: 0; }
+.task-title { font-weight: 500; font-size: .95rem; margin-bottom: .2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task-desc { font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.task-meta { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; flex-wrap: wrap; }
+.task-actions { display: flex; gap: .4rem; flex-shrink: 0; }
+
+/* ── Chips / pills ── */
+.chip { font-family: var(--mono); font-size: .65rem; padding: .18rem .5rem; border-radius: 4px; text-transform: uppercase; letter-spacing: .05em; border: 1px solid; }
+.chip-pending    { color: var(--warn);    border-color: rgba(251,191,36,.3);  background: rgba(251,191,36,.07); }
+.chip-in_progress{ color: var(--accent);  border-color: rgba(56,189,248,.3);  background: rgba(56,189,248,.07); }
+.chip-done       { color: var(--success); border-color: rgba(52,211,153,.3);  background: rgba(52,211,153,.07); }
+.chip-low        { color: var(--success); border-color: rgba(52,211,153,.3);  background: rgba(52,211,153,.07); }
+.chip-medium     { color: var(--warn);    border-color: rgba(251,191,36,.3);  background: rgba(251,191,36,.07); }
+.chip-high       { color: var(--danger);  border-color: rgba(248,113,113,.3); background: rgba(248,113,113,.07); }
+
+/* ── Alert banners ── */
+.alert { border-radius: var(--radius); padding: .75rem 1rem; font-size: .85rem; margin-bottom: 1rem; display: flex; align-items: flex-start; gap: .6rem; border: 1px solid; }
+.alert-error   { background: rgba(248,113,113,.07);  border-color: rgba(248,113,113,.3);  color: var(--danger); }
+.alert-success { background: rgba(52,211,153,.07);   border-color: rgba(52,211,153,.3);   color: var(--success); }
+.alert-info    { background: rgba(56,189,248,.07);   border-color: rgba(56,189,248,.3);   color: var(--accent); }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
+.tab { padding: .65rem 1.25rem; font-size: .875rem; font-family: var(--sans); background: none; border: none; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .18s; }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+.tab:hover:not(.active) { color: var(--text); }
+
+/* ── Modal ── */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.65); backdrop-filter: blur(4px); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.modal { background: var(--card); border: 1px solid var(--border2); border-radius: 16px; padding: 2rem; width: 100%; max-width: 500px; position: relative; animation: popIn .2s ease; }
+@keyframes popIn { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.modal-title { font-family: var(--display); font-size: 1.15rem; font-weight: 700; }
+
+/* ── Filter bar ── */
+.filter-bar { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.filter-bar select { width: auto; padding: .5rem .75rem; font-size: .82rem; }
+
+/* ── Section header ── */
+.section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: .75rem; }
+.section-title { font-family: var(--display); font-size: 1.2rem; font-weight: 700; }
+
+/* ── Link text ── */
+.link { color: var(--accent); cursor: pointer; font-size: .875rem; background: none; border: none; font-family: inherit; }
+.link:hover { text-decoration: underline; }
+
+/* ── Divider ── */
+.divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+/* ── Empty state ── */
+.empty { text-align: center; padding: 3rem 1rem; }
+.empty-icon { font-size: 2.5rem; margin-bottom: .75rem; opacity: .4; }
+.empty-text { color: var(--muted); font-size: .9rem; }
+
+/* ── Spinner ── */
+.spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.15); border-top-color: currentColor; border-radius: 50%; animation: spin .6s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; } 
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── fade-in ── */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.fade-in { animation: fadeIn .25s ease both; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+// ── API config ──────────────────────────────────────────────────────────────
+const API = 'http://localhost:5000/api/v1';
+
+const api = async (path, opts = {}, token = null) => {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(`${API}${path}`, { headers, ...opts });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.message || 'API error');
+  return data;
+};
+
+// ── Auth Context ────────────────────────────────────────────────────────────
+const AuthCtx = React.createContext(null);
+const useAuth = () => React.useContext(AuthCtx);
+
+function AuthProvider({ children }) {
+  const [token, setToken] = useState(() => localStorage.getItem('tf_token'));
+  const [user,  setUser]  = useState(() => {
+    try { return JSON.parse(localStorage.getItem('tf_user')); } catch { return null; }
+  });
+
+  const login = (tok, usr) => {
+    localStorage.setItem('tf_token', tok);
+    localStorage.setItem('tf_user', JSON.stringify(usr));
+    setToken(tok); setUser(usr);
+  };
+  const logout = () => {
+    localStorage.removeItem('tf_token'); localStorage.removeItem('tf_user');
+    setToken(null); setUser(null);
+  };
+
+  return <AuthCtx.Provider value={{ token, user, login, logout }}>{children}</AuthCtx.Provider>;
+}
+
+// ── Reusable Alert ──────────────────────────────────────────────────────────
+function Alert({ type = 'error', children }) {
+  const icons = { error: '✕', success: '✓', info: 'ℹ' };
+  return (
+    <div className={`alert alert-${type} fade-in`}>
+      <span>{icons[type]}</span>
+      <span>{children}</span>
+    </div>
+  );
+}
+
+// ── Task Modal (create / edit) ──────────────────────────────────────────────
+function TaskModal({ task, onClose, onSave }) {
+  const { token } = useAuth();
+  const [form, setForm] = useState({
+    title: task?.title || '',
+    description: task?.description || '',
+    status: task?.status || 'pending',
+    priority: task?.priority || 'medium',
+  });
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState('');
+
+  const set = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const submit = async () => {
+    if (!form.title.trim()) return setErr('Title is required.');
+    setErr(''); setLoading(true);
+    try {
+      const method = task ? 'PUT' : 'POST';
+      const path   = task ? `/tasks/${task.id}` : '/tasks';
+      const data = await api(path, { method, body: JSON.stringify(form) }, token);
+      onSave(data.data);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="modal-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal fade-in">
+        <div className="modal-header">
+          <span className="modal-title">{task ? 'Edit Task' : 'New Task'}</span>
+          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+        </div>
+        {err && <Alert>{err}</Alert>}
+        <div className="form-group">
+          <label>Title *</label>
+          <input value={form.title} onChange={set('title')} placeholder="What needs to be done?" autoFocus/>
+        </div>
+        <div className="form-group">
+          <label>Description</label>
+          <textarea value={form.description} onChange={set('description')} placeholder="Optional details…"/>
+        </div>
+        <div className="grid-2">
+          <div className="form-group">
+            <label>Status</label>
+            <select value={form.status} onChange={set('status')}>
+              <option value="pending">Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+          <div className="form-group">
+            <label>Priority</label>
+            <select value={form.priority} onChange={set('priority')}>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '.75rem', marginTop: '.5rem' }}>
+          <button className="btn btn-secondary" onClick={onClose} style={{ flex: 1 }}>Cancel</button>
+          <button className="btn btn-primary" onClick={submit} disabled={loading} style={{ flex: 1 }}>
+            {loading ? <span className="spinner"/> : (task ? 'Update' : 'Create')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Task Card ───────────────────────────────────────────────────────────────
+function TaskCard({ task, onEdit, onDelete }) {
+  return (
+    <div className="task-card fade-in">
+      <div className="task-body">
+        <div className="task-title">{task.title}</div>
+        {task.description && <div className="task-desc">{task.description}</div>}
+        <div className="task-meta">
+          <span className={`chip chip-${task.status}`}>{task.status.replace('_', ' ')}</span>
+          <span className={`chip chip-${task.priority}`}>{task.priority}</span>
+          <span style={{ fontSize: '.72rem', color: 'var(--muted)', fontFamily: 'var(--mono)' }}>
+            {new Date(task.created_at).toLocaleDateString()}
+          </span>
+        </div>
+      </div>
+      <div className="task-actions">
+        <button className="btn btn-ghost btn-sm" title="Edit" onClick={() => onEdit(task)}>✎</button>
+        <button className="btn btn-danger btn-sm" title="Delete" onClick={() => onDelete(task.id)}>✕</button>
+      </div>
+    </div>
+  );
+}
+
+// ── Dashboard ───────────────────────────────────────────────────────────────
+function Dashboard() {
+  const { token, user, logout } = useAuth();
+  const [tasks, setTasks]         = useState([]);
+  const [pagination, setPag]      = useState({});
+  const [loading, setLoading]     = useState(true);
+  const [err, setErr]             = useState('');
+  const [modal, setModal]         = useState(null); // null | 'create' | task-obj
+  const [statusFilter, setStatus] = useState('');
+  const [priorityFilter, setPri]  = useState('');
+  const [tab, setTab]             = useState('tasks');
+  const [adminStats, setStats]    = useState(null);
+  const [adminUsers, setUsers]    = useState([]);
+  const [deleteMsg, setDeleteMsg] = useState('');
+
+  const fetchTasks = useCallback(async () => {
+    setLoading(true); setErr('');
+    try {
+      const params = new URLSearchParams({ limit: 50 });
+      if (statusFilter)   params.append('status',   statusFilter);
+      if (priorityFilter) params.append('priority', priorityFilter);
+      const data = await api(`/tasks?${params}`, {}, token);
+      setTasks(data.data.tasks);
+      setPag(data.data.pagination);
+    } catch (e) { setErr(e.message); }
+    finally { setLoading(false); }
+  }, [token, statusFilter, priorityFilter]);
+
+  useEffect(() => { fetchTasks(); }, [fetchTasks]);
+
+  useEffect(() => {
+    if (tab === 'admin' && user?.role === 'admin') {
+      (async () => {
+        try {
+          const [s, u] = await Promise.all([
+            api('/admin/stats', {}, token),
+            api('/admin/users', {}, token),
+          ]);
+          setStats(s.data); setUsers(u.data.users);
+        } catch (e) { setErr(e.message); }
+      })();
+    }
+  }, [tab, token, user]);
+
+  const handleSave = (saved) => {
+    if (modal?.id) {
+      setTasks(ts => ts.map(t => t.id === saved.id ? saved : t));
+    } else {
+      setTasks(ts => [saved, ...ts]);
+    }
+    setModal(null);
+  };
+
+  const handleDelete = async (id) => {
+    if (!confirm('Delete this task?')) return;
+    try {
+      await api(`/tasks/${id}`, { method: 'DELETE' }, token);
+      setTasks(ts => ts.filter(t => t.id !== id));
+      setDeleteMsg('Task deleted.');
+      setTimeout(() => setDeleteMsg(''), 3000);
+    } catch (e) { setErr(e.message); }
+  };
+
+  const handleDeleteUser = async (id) => {
+    if (!confirm('Delete this user and all their tasks?')) return;
+    try {
+      await api(`/admin/users/${id}`, { method: 'DELETE' }, token);
+      setUsers(us => us.filter(u => u.id !== id));
+    } catch (e) { setErr(e.message); }
+  };
+
+  const counts = {
+    pending:     tasks.filter(t => t.status === 'pending').length,
+    in_progress: tasks.filter(t => t.status === 'in_progress').length,
+    done:        tasks.filter(t => t.status === 'done').length,
+  };
+
+  return (
+    <div className="app">
+      {/* Nav */}
+      <nav className="nav">
+        <span className="nav-logo">TaskFlow</span>
+        <div className="nav-right">
+          <span className={`badge badge-${user.role}`}>{user.role}</span>
+          <span style={{ fontSize: '.85rem', color: 'var(--muted)' }}>{user.name}</span>
+          <div className="avatar">{user.name[0].toUpperCase()}</div>
+          <button className="btn btn-secondary btn-sm" onClick={logout}>Log out</button>
+        </div>
+      </nav>
+
+      <main className="main">
+        {/* Tabs */}
+        <div className="tabs">
+          <button className={`tab ${tab === 'tasks' ? 'active' : ''}`} onClick={() => setTab('tasks')}>My Tasks</button>
+          {user.role === 'admin' && (
+            <button className={`tab ${tab === 'admin' ? 'active' : ''}`} onClick={() => setTab('admin')}>Admin Panel</button>
+          )}
+        </div>
+
+        {/* ── Tasks Tab ── */}
+        {tab === 'tasks' && (
+          <div className="fade-in">
+            {/* Stat cards */}
+            <div className="grid-3" style={{ marginBottom: '1.5rem' }}>
+              <div className="stat-card">
+                <div className="stat-label">Pending</div>
+                <div className="stat-value" style={{ color: 'var(--warn)' }}>{counts.pending}</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">In Progress</div>
+                <div className="stat-value" style={{ color: 'var(--accent)' }}>{counts.in_progress}</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-label">Done</div>
+                <div className="stat-value" style={{ color: 'var(--success)' }}>{counts.done}</div>
+              </div>
+            </div>
+
+            {err && <Alert>{err}</Alert>}
+            {deleteMsg && <Alert type="success">{deleteMsg}</Alert>}
+
+            {/* Section header + filters */}
+            <div className="section-header">
+              <span className="section-title">Tasks {pagination.total !== undefined && <span style={{ color: 'var(--muted)', fontSize: '.9rem', fontWeight: 400 }}>({pagination.total})</span>}</span>
+              <button className="btn btn-primary btn-sm" onClick={() => setModal('create')}>+ New Task</button>
+            </div>
+
+            <div className="filter-bar">
+              <select value={statusFilter} onChange={e => setStatus(e.target.value)} style={{ width: 'auto' }}>
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="done">Done</option>
+              </select>
+              <select value={priorityFilter} onChange={e => setPri(e.target.value)} style={{ width: 'auto' }}>
+                <option value="">All Priorities</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+              {(statusFilter || priorityFilter) && (
+                <button className="btn btn-ghost btn-sm" onClick={() => { setStatus(''); setPri(''); }}>Clear</button>
+              )}
+            </div>
+
+            {loading ? (
+              <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--muted)' }}>
+                <span className="spinner" style={{ width: 28, height: 28, borderWidth: 3 }}/>
+              </div>
+            ) : tasks.length === 0 ? (
+              <div className="empty">
+                <div className="empty-icon">📋</div>
+                <div className="empty-text">No tasks yet. Create your first one!</div>
+              </div>
+            ) : (
+              <div className="tasks-grid">
+                {tasks.map(t => (
+                  <TaskCard key={t.id} task={t} onEdit={setModal} onDelete={handleDelete}/>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── Admin Tab ── */}
+        {tab === 'admin' && user.role === 'admin' && (
+          <div className="fade-in">
+            {adminStats && (
+              <>
+                <div className="section-title" style={{ marginBottom: '1rem' }}>Platform Stats</div>
+                <div className="grid-3" style={{ marginBottom: '1.5rem' }}>
+                  <div className="stat-card">
+                    <div className="stat-label">Total Users</div>
+                    <div className="stat-value" style={{ color: 'var(--accent2)' }}>{adminStats.totalUsers}</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">Total Tasks</div>
+                    <div className="stat-value" style={{ color: 'var(--accent)' }}>{adminStats.totalTasks}</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">Done Tasks</div>
+                    <div className="stat-value" style={{ color: 'var(--success)' }}>{adminStats.tasksByStatus.done}</div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div className="section-title" style={{ marginBottom: '1rem' }}>All Users</div>
+            {adminUsers.map(u => (
+              <div key={u.id} className="task-card" style={{ marginBottom: '.5rem' }}>
+                <div className="task-body">
+                  <div className="task-title">{u.name}</div>
+                  <div className="task-desc mono" style={{ fontSize: '.78rem' }}>{u.email}</div>
+                  <div className="task-meta">
+                    <span className={`badge badge-${u.role}`} style={{ fontSize: '.6rem' }}>{u.role}</span>
+                    <span style={{ fontSize: '.72rem', color: 'var(--muted)', fontFamily: 'var(--mono)' }}>
+                      joined {new Date(u.created_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+                {u.role !== 'admin' && (
+                  <button className="btn btn-danger btn-sm" onClick={() => handleDeleteUser(u.id)}>Delete</button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
+
+      {/* Modals */}
+      {(modal === 'create' || (modal && modal.id)) && (
+        <TaskModal
+          task={modal === 'create' ? null : modal}
+          onClose={() => setModal(null)}
+          onSave={handleSave}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── Login Page ──────────────────────────────────────────────────────────────
+function LoginPage({ onSwitch }) {
+  const { login } = useAuth();
+  const [form, setForm]     = useState({ email: '', password: '' });
+  const [loading, setLoading] = useState(false);
+  const [err, setErr]       = useState('');
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const submit = async () => {
+    if (!form.email || !form.password) return setErr('All fields required.');
+    setErr(''); setLoading(true);
+    try {
+      const data = await api('/auth/login', { method: 'POST', body: JSON.stringify(form) });
+      login(data.data.token, data.data.user);
+    } catch (e) { setErr(e.message); }
+    finally { setLoading(false); }
+  };
+
+  const onKey = e => e.key === 'Enter' && submit();
+
+  return (
+    <div className="auth-wrap">
+      <div className="auth-card fade-in">
+        <div className="auth-logo">TaskFlow</div>
+        <div className="auth-sub">Secure task management platform</div>
+        <div className="auth-title">Welcome back</div>
+        <p style={{ color: 'var(--muted)', fontSize: '.85rem', marginBottom: '1.5rem' }}>Sign in to your account</p>
+
+        {err && <Alert>{err}</Alert>}
+
+        <div className="form-group">
+          <label>Email</label>
+          <input type="email" value={form.email} onChange={set('email')} onKeyDown={onKey} placeholder="you@example.com" autoFocus/>
+        </div>
+        <div className="form-group">
+          <label>Password</label>
+          <input type="password" value={form.password} onChange={set('password')} onKeyDown={onKey} placeholder="••••••••"/>
+        </div>
+
+        <button className="btn btn-primary btn-full" onClick={submit} disabled={loading} style={{ marginTop: '.5rem' }}>
+          {loading ? <span className="spinner"/> : 'Sign in'}
+        </button>
+
+        <div className="divider"/>
+
+        <div style={{ background: 'var(--surface)', borderRadius: 8, padding: '.75rem 1rem', marginBottom: '1rem', fontSize: '.78rem' }}>
+          <div style={{ color: 'var(--muted)', fontFamily: 'var(--mono)', marginBottom: '.35rem', fontSize: '.68rem', textTransform: 'uppercase', letterSpacing: '.06em' }}>Demo credentials</div>
+          <div><span style={{ color: 'var(--accent)' }}>admin@taskflow.dev</span> / Admin@123</div>
+        </div>
+
+        <p style={{ textAlign: 'center', color: 'var(--muted)', fontSize: '.85rem' }}>
+          No account?{' '}
+          <button className="link" onClick={onSwitch}>Create one</button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Register Page ───────────────────────────────────────────────────────────
+function RegisterPage({ onSwitch }) {
+  const { login } = useAuth();
+  const [form, setForm]       = useState({ name: '', email: '', password: '' });
+  const [loading, setLoading] = useState(false);
+  const [err, setErr]         = useState('');
+  const [ok, setOk]           = useState('');
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const submit = async () => {
+    if (!form.name || !form.email || !form.password) return setErr('All fields required.');
+    setErr(''); setLoading(true);
+    try {
+      const data = await api('/auth/register', { method: 'POST', body: JSON.stringify(form) });
+      setOk('Account created! Logging you in…');
+      setTimeout(() => login(data.data.token, data.data.user), 800);
+    } catch (e) { setErr(e.message); }
+    finally { setLoading(false); }
+  };
+
+  const onKey = e => e.key === 'Enter' && submit();
+
+  return (
+    <div className="auth-wrap">
+      <div className="auth-card fade-in">
+        <div className="auth-logo">TaskFlow</div>
+        <div className="auth-sub">Secure task management platform</div>
+        <div className="auth-title">Create account</div>
+        <p style={{ color: 'var(--muted)', fontSize: '.85rem', marginBottom: '1.5rem' }}>Free forever · No credit card</p>
+
+        {err && <Alert>{err}</Alert>}
+        {ok  && <Alert type="success">{ok}</Alert>}
+
+        <div className="form-group">
+          <label>Name</label>
+          <input value={form.name} onChange={set('name')} onKeyDown={onKey} placeholder="Your name" autoFocus/>
+        </div>
+        <div className="form-group">
+          <label>Email</label>
+          <input type="email" value={form.email} onChange={set('email')} onKeyDown={onKey} placeholder="you@example.com"/>
+        </div>
+        <div className="form-group">
+          <label>Password</label>
+          <input type="password" value={form.password} onChange={set('password')} onKeyDown={onKey} placeholder="Min 6 chars, 1 uppercase, 1 number"/>
+        </div>
+
+        <button className="btn btn-primary btn-full" onClick={submit} disabled={loading} style={{ marginTop: '.5rem' }}>
+          {loading ? <span className="spinner"/> : 'Create account'}
+        </button>
+
+        <div className="divider"/>
+
+        <p style={{ textAlign: 'center', color: 'var(--muted)', fontSize: '.85rem' }}>
+          Already have an account?{' '}
+          <button className="link" onClick={onSwitch}>Sign in</button>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ── Root App ────────────────────────────────────────────────────────────────
+function App() {
+  const { token } = useAuth();
+  const [view, setView] = useState('login');
+
+  if (token) return <Dashboard/>;
+  if (view === 'login')    return <LoginPage    onSwitch={() => setView('register')}/>;
+  if (view === 'register') return <RegisterPage onSwitch={() => setView('login')}/>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <AuthProvider><App/></AuthProvider>
+);
+</script>
+</body>
+</html>
